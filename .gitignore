@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+/uv.lock
+.pytest_cache/
+
+# Database & cache & raw API responses (contain personal data)
+*.db
+*.db-journal
+data/
+
+# Tokens
+*.token
+tokens.json
+
+# Report contains personal ownership data
+/report*.html
+
+# docs/ contains gamertag / xuid from real-account investigation notes
+/docs/
+
+# OS & editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/launch.json
+*.bak
+scratch/

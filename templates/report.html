@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="{{ ui_lang }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ ui['ui.title'] }}</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+<style>
+:root{--xbox:#107C10;--blue:#0078d4;--purple:#6b21a8;--amber:#b98a00;--red:#D13438;--teal:#0d9488}
+body{background:#f4f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft JhengHei','PingFang TC',sans-serif;color:#222}
+.header{background:linear-gradient(135deg,var(--xbox) 0%,var(--blue) 100%);color:#fff;padding:28px 0 20px;margin-bottom:22px}
+.header h1{margin:0;font-weight:700;font-size:1.6em}
+.header small{opacity:.9}
+.header select#ui-lang-switch{font-size:.85em;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:4px;padding:2px 6px}
+.header select#ui-lang-switch option{color:#111}
+.top-nav{display:flex;gap:8px;border-bottom:2px solid #cbd5e1;margin-bottom:18px;flex-wrap:wrap}
+.top-nav button{background:#e2e8f0;border:1px solid #cbd5e1;border-bottom:none;padding:10px 18px;font-weight:700;color:#475569;border-radius:8px 8px 0 0;cursor:pointer}
+.top-nav button.active{background:#fff;color:var(--xbox);border-top:3px solid var(--xbox);margin-bottom:-2px}
+.top-nav button.guide{margin-left:auto;background:#eef6ff;color:var(--blue);border-color:#bfdbfe}
+.top-nav button.guide.active{background:#fff;border-top-color:var(--blue)}
+.top-nav button .n{font-weight:400;color:#64748b}
+.panel{display:none}.panel.active{display:block}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:18px}
+.stat-card{background:#fff;border-radius:8px;padding:16px 18px;box-shadow:0 1px 3px rgba(0,0,0,.08);border-left:4px solid #ccc;cursor:pointer}
+.stat-card h3{font-size:1.7em;margin:0;font-weight:700;color:var(--blue)}
+.stat-card p{margin:4px 0 0;color:#666;font-size:.88em}
+.stat-card.game{border-left-color:var(--xbox)}.stat-card.game h3{color:var(--xbox)}
+.stat-card.dlc{border-left-color:#0284c7}.stat-card.dlc h3{color:#0284c7}
+.stat-card.app{border-left-color:var(--purple)}.stat-card.app h3{color:var(--purple)}
+.stat-card.sub{border-left-color:#f59e0b}.stat-card.sub h3{color:var(--amber)}
+.stat-card.x360{border-left-color:#475569}.stat-card.x360 h3{color:#475569}
+.stat-card.del{border-left-color:var(--red)}.stat-card.del h3{color:var(--red)}
+.stat-card.money{border-left-color:var(--teal)}.stat-card.money h3{color:var(--teal);font-size:1.25em}
+.box{background:#fff;border-radius:8px;padding:18px 20px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:20px}
+.box h2{font-size:1.15em;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.note{background:#fff8e1;border-left:4px solid #FFB900;padding:12px 16px;border-radius:6px;margin-bottom:16px;color:#5c4600;font-size:.9em;line-height:1.55}
+.note.info{background:#eef6ff;border-left-color:var(--blue);color:#1e3a5f}
+.filters{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px;font-size:.88em}
+.filters label{display:flex;align-items:center;gap:6px;margin:0;white-space:nowrap}
+.filters select{font-size:.9em}
+.chart-wrap{position:relative;height:280px}
+.badge-kind-game{background:var(--xbox)}.badge-kind-dlc{background:#0284c7}.badge-kind-app{background:var(--purple)}.badge-kind-subscription{background:#f59e0b;color:#111}.badge-kind-consumable{background:#64748b}.badge-kind-unknown{background:#94a3b8}
+.badge-st-Active{background:#16a34a}.badge-st-Expired{background:#cbd5e1;color:#334155}.badge-st-Revoked{background:var(--red)}
+.badge-soft{background:#f1f5f9;color:#334155;border:1px solid #e2e8f0;font-weight:500}
+.badge-free{background:#dcfce7;color:#166534;border:1px solid #86efac}
+.badge-del{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}
+.badge-unres{background:#fef3c7;color:#78350f;border:1px solid #fcd34d}
+tr.row-expired td{color:#9ca3af}
+.price{font-weight:600;white-space:nowrap}.price s{color:#9ca3af;font-weight:400;margin-right:4px}
+.thumb{width:44px;height:44px;object-fit:cover;border-radius:4px;background:#e2e8f0;flex:none}
+.tcell{display:flex;gap:10px;align-items:center;min-width:260px}
+.tcell .tt{font-weight:600;line-height:1.3}.tcell .ts{font-size:.78em;color:#64748b}
+.flag{font-size:1.15em;margin-right:3px}
+code.pid{font-size:.78em;color:#64748b;cursor:pointer}
+td.nowrap{white-space:nowrap}
+#tbl th,#tbl360 th{white-space:nowrap}
+.link-dead{color:#9ca3af!important;text-decoration:line-through}
+.footer{text-align:center;color:#666;padding:20px;border-top:1px solid #e5e7eb;margin-top:30px;font-size:.85em}
+.guide{max-width:960px;line-height:1.7;font-size:.95em}
+.guide h3{font-size:1.15em;margin:26px 0 10px;padding-bottom:6px;border-bottom:2px solid #e2e8f0;color:#1e293b}
+.guide h3:first-child{margin-top:0}
+.guide ol,.guide ul{padding-left:1.4em}.guide li{margin:4px 0}
+.guide pre{background:#0f172a;color:#e2e8f0;padding:12px 16px;border-radius:6px;font-size:.9em;overflow-x:auto;margin:8px 0 12px}
+.guide code{background:#f1f5f9;padding:1px 6px;border-radius:4px;font-size:.9em;color:#0f172a}
+.guide pre code{background:none;padding:0;color:inherit}
+.guide .step{display:flex;gap:14px;margin:12px 0;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px}
+.guide .step .n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--xbox);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+.guide .step .b{flex:1}.guide .step .b b{display:block;margin-bottom:4px}
+.guide table{font-size:.9em}.guide table td,.guide table th{padding:6px 10px;border-bottom:1px solid #eef2f7;vertical-align:top}
+.guide .tip{background:#eef6ff;border-left:4px solid var(--blue);padding:10px 14px;border-radius:6px;margin:10px 0}
+.guide .warn{background:#fff8e1;border-left:4px solid #FFB900;padding:10px 14px;border-radius:6px;margin:10px 0}
+.detail-hero{display:flex;gap:16px;align-items:flex-start;margin-bottom:12px}
+.detail-hero img{width:120px;height:120px;object-fit:cover;border-radius:6px;background:#e2e8f0;flex:none}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;font-size:.9em}
+.kv b{color:#475569;font-weight:600}
+table.mini{font-size:.85em;width:100%}table.mini th,table.mini td{padding:3px 8px;border-bottom:1px solid #eef2f7}
+</style>
+</head>
+<body>
+<div class="header"><div class="container-fluid" style="max-width:1500px">
+  <h1 data-i18n="ui.header.title">{{ ui['ui.header.title'] }}</h1>
+  <small>
+    {% if meta.gamertag %}<span data-i18n="ui.header.account">{{ ui['ui.header.account'] }}</span> <b>{{ meta.gamertag }}</b> ｜ {% endif %}
+    <span data-i18n="ui.header.default_market">{{ ui['ui.header.default_market'] }}</span> <b>{{ meta.default_market or '—' }}</b> ｜
+    <span data-i18n="ui.header.sync_time">{{ ui['ui.header.sync_time'] }}</span> {{ meta.sync_time or '—' }} ｜
+    <span data-i18n="ui.header.generated">{{ ui['ui.header.generated'] }}</span> {{ meta.generated_time }} ｜
+    <span data-i18n="ui.header.title_lang">{{ ui['ui.header.title_lang'] }}</span> {{ meta.lang }}
+    {% if meta.anonymous %} ｜ <span class="badge bg-light text-dark" data-i18n="ui.header.anonymous_badge">{{ ui['ui.header.anonymous_badge'] }}</span>{% endif %}
+    ｜ 🌐 <select id="ui-lang-switch" onchange="changeLang(this.value)">
+      <option value="en" {{ 'selected' if ui_lang == 'en' }}>English</option>
+      <option value="zh-TW" {{ 'selected' if ui_lang == 'zh-TW' }}>繁體中文</option>
+      <option value="zh-CN" {{ 'selected' if ui_lang == 'zh-CN' }}>简体中文</option>
+      <option value="ja" {{ 'selected' if ui_lang == 'ja' }}>日本語</option>
+    </select>
+  </small>
+</div></div>
+
+<div class="container-fluid" style="max-width:1500px">
+  <div class="top-nav" id="topnav">
+    <button class="active" data-panel="overview" onclick="switchPanel('overview',this)"><span data-i18n="ui.nav.overview">{{ ui['ui.nav.overview'] }}</span></button>
+    <button data-panel="list" data-kind="" onclick="switchPanel('list',this)"><span data-i18n="ui.nav.all">{{ ui['ui.nav.all'] }}</span> <span class="n">({{ stats.total }})</span></button>
+    <button data-panel="list" data-kind="game" onclick="switchPanel('list',this)"><span data-i18n="ui.nav.game">{{ ui['ui.nav.game'] }}</span> <span class="n">({{ stats.by_kind.get('game', 0) }})</span></button>
+    <button data-panel="list" data-kind="dlc" onclick="switchPanel('list',this)"><span data-i18n="ui.nav.dlc">{{ ui['ui.nav.dlc'] }}</span> <span class="n">({{ stats.by_kind.get('dlc', 0) }})</span></button>
+    <button data-panel="list" data-kind="app" onclick="switchPanel('list',this)"><span data-i18n="ui.nav.app">{{ ui['ui.nav.app'] }}</span> <span class="n">({{ stats.by_kind.get('app', 0) }})</span></button>
+    <button data-panel="list" data-kind="subscription,consumable" onclick="switchPanel('list',this)"><span data-i18n="ui.nav.sub">{{ ui['ui.nav.sub'] }}</span> <span class="n">({{ stats.by_kind.get('subscription', 0) + stats.by_kind.get('consumable', 0) }})</span></button>
+    <button data-panel="x360" onclick="switchPanel('x360',this)"><span data-i18n="ui.nav.x360">{{ ui['ui.nav.x360'] }}</span> <span class="n">({{ stats.x360 }})</span></button>
+    <button class="guide" data-panel="guide" onclick="switchPanel('guide',this)"><span data-i18n="ui.nav.guide">{{ ui['ui.nav.guide'] }}</span></button>
+  </div>
+
+  <!-- ============================================================ 總覽 -->
+  <div id="panel-overview" class="panel active">
+    <div class="stats-grid">
+      <div class="stat-card" onclick="gotoList('')"><h3>{{ stats.total }}</h3><p data-i18n="ui.overview.total_products">{{ ui['ui.overview.total_products'] }}</p></div>
+      <div class="stat-card game" onclick="gotoList('game')"><h3>{{ stats.by_kind.get('game', 0) }}</h3><p data-i18n="ui.overview.games">{{ ui['ui.overview.games'] }}</p></div>
+      <div class="stat-card dlc" onclick="gotoList('dlc')"><h3>{{ stats.by_kind.get('dlc', 0) }}</h3><p data-i18n="ui.overview.dlc">{{ ui['ui.overview.dlc'] }}</p></div>
+      <div class="stat-card app" onclick="gotoList('app')"><h3>{{ stats.by_kind.get('app', 0) }}</h3><p data-i18n="ui.overview.app">{{ ui['ui.overview.app'] }}</p></div>
+      <div class="stat-card sub" onclick="gotoList('subscription,consumable')"><h3>{{ stats.by_kind.get('subscription', 0) + stats.by_kind.get('consumable', 0) }}</h3><p data-i18n="ui.overview.sub_consumable" data-i18n-vars='{{ {"sub": stats.by_kind.get("subscription", 0), "consumable": stats.by_kind.get("consumable", 0)} | tojson }}'></p></div>
+      <div class="stat-card x360" onclick="switchPanel('x360',document.querySelector('[data-panel=x360]'))"><h3>{{ stats.x360 }}</h3><p data-i18n="ui.overview.x360_card" data-i18n-vars='{{ {"owned": stats.x360_owned, "store": stats.x360_owned_store, "orders": stats.x360_owned_orders} | tojson }}'></p></div>
+      <div class="stat-card del" onclick="gotoList('', {nobuy:1})"><h3>{{ stats.not_purchasable + stats.unresolved }}</h3><p data-i18n="ui.overview.delisted_card" data-i18n-vars='{{ {"a": stats.not_purchasable, "b": stats.unresolved} | tojson }}'></p></div>
+      {% if not meta.anonymous and stats.spend_total %}
+      <div class="stat-card money"><h3>{% for cur, amt in stats.spend_total.items() %}{{ cur }} {{ '{:,.0f}'.format(amt) }}{% if not loop.last %}<br>{% endif %}{% endfor %}</h3><p data-i18n="ui.overview.spend_card" data-i18n-vars='{{ {"from": (stats.spend_years[0] if stats.spend_years else "—")} | tojson }}'></p></div>
+      {% endif %}
+    </div>
+    <div class="note info">
+      <strong data-i18n="ui.overview.explain_title">{{ ui['ui.overview.explain_title'] }}</strong><span data-i18n="ui.overview.explain_body">{{ ui['ui.overview.explain_body'] | safe }}</span>
+    </div>
+    <div class="row">
+      <div class="col-lg-6"><div class="box"><h2 data-i18n="ui.chart.year">{{ ui['ui.chart.year'] }}</h2><div class="chart-wrap"><canvas id="chart-year"></canvas></div></div></div>
+      {% if not meta.anonymous %}<div class="col-lg-6"><div class="box"><h2 data-i18n="ui.chart.spend">{{ ui['ui.chart.spend'] }}</h2><div class="chart-wrap"><canvas id="chart-spend"></canvas></div></div></div>{% endif %}
+      <div class="col-lg-6"><div class="box"><h2 data-i18n="ui.chart.kind">{{ ui['ui.chart.kind'] }}</h2><div class="chart-wrap"><canvas id="chart-kind"></canvas></div></div></div>
+      <div class="col-lg-6"><div class="box"><h2 data-i18n="ui.chart.market">{{ ui['ui.chart.market'] }}</h2><div class="chart-wrap"><canvas id="chart-market"></canvas></div></div></div>
+    </div>
+  </div>
+
+  <!-- ============================================================ 商品清單 -->
+  <div id="panel-list" class="panel"><div class="box">
+    <h2><span id="list-title" data-i18n="ui.list.title">{{ ui['ui.list.title'] }}</span><span class="text-muted" style="font-size:.8em;font-weight:400" data-i18n="ui.list.subtitle">{{ ui['ui.list.subtitle'] }}</span></h2>
+    <div class="filters">
+      <label><span data-i18n="ui.list.filter_kind">{{ ui['ui.list.filter_kind'] }}</span> <select id="f-kind" class="form-select form-select-sm" onchange="redraw()">
+        <option value="" data-i18n="ui.list.filter_all">{{ ui['ui.list.filter_all'] }}</option>
+        <option value="game" data-i18n="label.kind.game">{{ ui['label.kind.game'] }}</option>
+        <option value="dlc" data-i18n="label.kind.dlc">{{ ui['label.kind.dlc'] }}</option>
+        <option value="app" data-i18n="label.kind.app">{{ ui['label.kind.app'] }}</option>
+        <option value="subscription" data-i18n="label.kind.subscription">{{ ui['label.kind.subscription'] }}</option>
+        <option value="consumable" data-i18n="label.kind.consumable">{{ ui['label.kind.consumable'] }}</option>
+        <option value="subscription,consumable" data-i18n="ui.list.kind_sub_consumable">{{ ui['ui.list.kind_sub_consumable'] }}</option>
+      </select></label>
+      <label><span data-i18n="ui.list.filter_market">{{ ui['ui.list.filter_market'] }}</span> <select id="f-market" class="form-select form-select-sm" onchange="redraw()"><option value="" data-i18n="ui.list.filter_all">{{ ui['ui.list.filter_all'] }}</option></select></label>
+      <label><span data-i18n="ui.list.filter_status">{{ ui['ui.list.filter_status'] }}</span> <select id="f-status" class="form-select form-select-sm" onchange="redraw()">
+        <option value="" data-i18n="ui.list.filter_all">{{ ui['ui.list.filter_all'] }}</option>
+        <option value="Active" data-i18n="label.status.Active">{{ ui['label.status.Active'] }}</option>
+        <option value="Expired" data-i18n="label.status.Expired">{{ ui['label.status.Expired'] }}</option>
+        <option value="Revoked" data-i18n="label.status.Revoked">{{ ui['label.status.Revoked'] }}</option>
+      </select></label>
+      <label><span data-i18n="ui.list.filter_platform">{{ ui['ui.list.filter_platform'] }}</span> <select id="f-plat" class="form-select form-select-sm" onchange="redraw()"><option value="" data-i18n="ui.list.filter_all">{{ ui['ui.list.filter_all'] }}</option></select></label>
+      <label><span data-i18n="ui.list.filter_pay">{{ ui['ui.list.filter_pay'] }}</span> <select id="f-pay" class="form-select form-select-sm" onchange="redraw()">
+        <option value="" data-i18n="ui.list.filter_all">{{ ui['ui.list.filter_all'] }}</option>
+        <option value="paid" data-i18n="ui.list.pay_paid">{{ ui['ui.list.pay_paid'] }}</option>
+        <option value="free" data-i18n="ui.list.pay_free">{{ ui['ui.list.pay_free'] }}</option>
+        <option value="bundle" data-i18n="ui.list.pay_bundle">{{ ui['ui.list.pay_bundle'] }}</option>
+        <option value="refunded" data-i18n="ui.list.pay_refunded">{{ ui['ui.list.pay_refunded'] }}</option>
+        <option value="unknown" data-i18n="ui.list.pay_unknown">{{ ui['ui.list.pay_unknown'] }}</option>
+      </select></label>
+      <label><span data-i18n="ui.list.filter_year">{{ ui['ui.list.filter_year'] }}</span> <select id="f-year" class="form-select form-select-sm" onchange="redraw()"><option value="" data-i18n="ui.list.filter_all">{{ ui['ui.list.filter_all'] }}</option></select></label>
+      <label><input type="checkbox" id="f-nobuy" onchange="redraw()"> <span data-i18n="ui.list.filter_nobuy">{{ ui['ui.list.filter_nobuy'] }}</span></label>
+      <label><input type="checkbox" id="f-unres" onchange="redraw()"> <span data-i18n="ui.list.filter_unres">{{ ui['ui.list.filter_unres'] }}</span></label>
+      <label><input type="checkbox" id="f-mtitle" onchange="redraw()"> <span data-i18n="ui.list.filter_mtitle">{{ ui['ui.list.filter_mtitle'] }}</span></label>
+      <button class="btn btn-outline-secondary btn-sm" onclick="resetFilters()" data-i18n="ui.list.reset">{{ ui['ui.list.reset'] }}</button>
+      <button class="btn btn-outline-primary btn-sm" onclick="exportCsv()" data-i18n="ui.list.export_csv">{{ ui['ui.list.export_csv'] }}</button>
+    </div>
+    <table id="tbl" class="table table-hover table-sm" style="width:100%"><thead><tr>
+      <th data-i18n="ui.list.th_product">{{ ui['ui.list.th_product'] }}</th><th data-i18n="ui.list.th_kind">{{ ui['ui.list.th_kind'] }}</th><th data-i18n="ui.list.th_platform">{{ ui['ui.list.th_platform'] }}</th><th data-i18n="ui.list.th_market">{{ ui['ui.list.th_market'] }}</th><th data-i18n="ui.list.th_date">{{ ui['ui.list.th_date'] }}</th><th data-i18n="ui.list.th_paid">{{ ui['ui.list.th_paid'] }}</th><th data-i18n="ui.list.th_price">{{ ui['ui.list.th_price'] }}</th><th data-i18n="ui.list.th_status">{{ ui['ui.list.th_status'] }}</th><th data-i18n="ui.list.th_store">{{ ui['ui.list.th_store'] }}</th>
+    </tr></thead></table>
+  </div></div>
+
+  <!-- ============================================================ Xbox 360 -->
+  <div id="panel-x360" class="panel">
+    <div class="note" data-i18n="ui.x360.note">{{ ui['ui.x360.note'] | safe }}</div>
+    <div class="box">
+      <h2><span data-i18n="ui.x360.title">{{ ui['ui.x360.title'] }}</span></h2>
+      <table id="tbl360" class="table table-hover table-sm" style="width:100%"><thead><tr>
+        <th data-i18n="ui.x360.th_title">{{ ui['ui.x360.th_title'] }}</th><th data-i18n="ui.x360.th_type">{{ ui['ui.x360.th_type'] }}</th><th data-i18n="ui.x360.th_devices">{{ ui['ui.x360.th_devices'] }}</th><th data-i18n="ui.x360.th_last">{{ ui['ui.x360.th_last'] }}</th><th data-i18n="ui.x360.th_modern_store">{{ ui['ui.x360.th_modern_store'] }}</th><th data-i18n="ui.x360.th_price">{{ ui['ui.x360.th_price'] }}</th><th data-i18n="ui.x360.th_library">{{ ui['ui.x360.th_library'] }}</th>
+      </tr></thead></table>
+    </div>
+  </div>
+
+  <!-- ============================================================ 同步說明 -->
+  <div id="panel-guide" class="panel"><div class="box guide">
+    <h3 data-i18n="ui.guide.what_title">{{ ui['ui.guide.what_title'] }}</h3>
+    <div data-i18n="ui.guide.what_body">{{ ui['ui.guide.what_body'] | safe }}</div>
+
+    <h3 data-i18n="ui.guide.first_run_title">{{ ui['ui.guide.first_run_title'] }}</h3>
+    <div data-i18n="ui.guide.first_run_body">{{ ui['ui.guide.first_run_body'] | safe }}</div>
+
+    <h3 data-i18n="ui.guide.daily_title">{{ ui['ui.guide.daily_title'] }}</h3>
+    <div data-i18n="ui.guide.daily_body">{{ ui['ui.guide.daily_body'] | safe }}</div>
+
+    <h3 data-i18n="ui.guide.fields_title">{{ ui['ui.guide.fields_title'] }}</h3>
+    <div data-i18n="ui.guide.fields_body">{{ ui['ui.guide.fields_body'] | safe }}</div>
+
+    <h3 data-i18n="ui.guide.x360_title">{{ ui['ui.guide.x360_title'] }}</h3>
+    <div data-i18n="ui.guide.x360_body">{{ ui['ui.guide.x360_body'] | safe }}</div>
+
+    <h3 data-i18n="ui.guide.security_title">{{ ui['ui.guide.security_title'] }}</h3>
+    <div data-i18n="ui.guide.security_body">{{ ui['ui.guide.security_body'] | safe }}</div>
+  </div></div>
+</div>
+
+<div class="modal fade" id="detailModal" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title" id="detailTitle"></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body" id="detailBody"></div>
+</div></div></div>
+
+<div class="footer" data-i18n="ui.footer">{{ ui['ui.footer'] }}</div>
+
+<script id="data" type="application/json">{{ data_json | safe }}</script>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script>
+// ============================================================ 資料 / i18n
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const ITEMS = DATA.items, X360 = DATA.x360, STATS = DATA.stats, META = DATA.meta, LABELS = DATA.labels, I18N = DATA.i18n;
+const BY_ID = {}; for (const r of ITEMS) BY_ID[r.id] = r;
+let CUR_LANG = (() => { try { return localStorage.getItem('xlib_ui_lang'); } catch (e) { return null; } })() || META.ui_lang || 'en';
+if (!I18N[CUR_LANG]) CUR_LANG = 'en';
+function T(key, vars) {
+  let s = (I18N[CUR_LANG] && I18N[CUR_LANG][key]) ?? (I18N.en && I18N.en[key]) ?? key;
+  if (vars) for (const k in vars) s = s.split('{' + k + '}').join(vars[k]);
+  return s;
+}
+function applyI18n() {
+  document.documentElement.lang = CUR_LANG;
+  document.title = T('ui.title');
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.dataset.i18n;
+    let vars = null;
+    if (el.dataset.i18nVars) { try { vars = JSON.parse(el.dataset.i18nVars); } catch (e) {} }
+    el.innerHTML = T(key, vars);
+  });
+}
+function changeLang(lang) {
+  if (!I18N[lang]) return;
+  CUR_LANG = lang;
+  try { localStorage.setItem('xlib_ui_lang', lang); } catch (e) {}
+  applyI18n();
+  if (table) { table.destroy(); table = null; ensureTable(); }
+  if (table360) { table360.destroy(); table360 = null; ensureTable360(); }
+  chartsDone = false;
+  ['chart-year', 'chart-spend', 'chart-kind', 'chart-market'].forEach(id => { const c = document.getElementById(id); if (c && window.Chart) { Chart.getChart(c)?.destroy(); } });
+  initCharts();
+  const activePanel = document.querySelector('.panel.active');
+  if (activePanel && activePanel.id === 'panel-list') { table.columns.adjust(); }
+  if (activePanel && activePanel.id === 'panel-x360') { table360.columns.adjust(); }
+}
+function dtLang() {
+  return {
+    processing: T('ui.dt.processing'), loadingRecords: T('ui.dt.loading_records'), lengthMenu: T('ui.dt.length_menu'),
+    zeroRecords: T('ui.dt.zero_records'), info: T('ui.dt.info'), infoEmpty: T('ui.dt.info_empty'), infoFiltered: T('ui.dt.info_filtered'),
+    search: T('ui.dt.search'), paginate: { first: T('ui.dt.paginate_first'), previous: T('ui.dt.paginate_previous'), next: T('ui.dt.paginate_next'), last: T('ui.dt.paginate_last') },
+  };
+}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const flag = cc => cc && /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map(c => 0x1F1E6 + c.charCodeAt(0) - 65)) : '';
+const CUR_SYMBOL = {TWD:'NT$', USD:'US$', JPY:'¥', HKD:'HK$', EUR:'€', GBP:'£', KRW:'₩', CNY:'¥', CAD:'CA$', AUD:'A$'};
+function fmtMoney(v, cur){
+  if (v === null || v === undefined) return '—';
+  if (v === 0) return T('ui.js.free');
+  const sym = CUR_SYMBOL[cur] || ((cur || '') + ' ');
+  const n = (cur === 'JPY' || cur === 'KRW' || cur === 'TWD') ? Math.round(v).toLocaleString() : v.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+  return sym + n;
+}
+const kindBadge = k => `<span class="badge badge-kind-${k}">${(LABELS.kind[CUR_LANG] || LABELS.kind.en)[k] || k}</span>`;
+const stBadge = s => `<span class="badge badge-st-${s}">${(LABELS.status[CUR_LANG] || LABELS.status.en)[s] || s}</span>`;
+const mediaLabel = m => (LABELS.media[CUR_LANG] || LABELS.media.en)[m] || m;
+function priceCell(r){
+  if (r.unres) return `<span class="badge badge-unres">${T('ui.js.no_store_data')}</span>`;
+  if (!r.buy) return `<span class="badge badge-del" title="${esc(T('ui.js.delisted_title'))}">${T('ui.js.delisted')}</span>` + (r.price ? ` <small class="text-muted">${fmtMoney(r.price, r.cur)}</small>` : '');
+  const sale = r.msrp !== null && r.price !== null && r.msrp > r.price;
+  return `<span class="price">${sale ? `<s>${fmtMoney(r.msrp, r.cur)}</s>` : ''}${fmtMoney(r.price, r.cur)}</span>`;
+}
+function storeLink(url, status, label){
+  if (!url) return '<span class="text-muted">—</span>';
+  const dead = status === 404 || status === 410;          // 403 多半是 apps.microsoft.com 擋機器人，瀏覽器開正常
+  const tip = dead ? T('ui.js.link_dead', {status}) : (status && status !== 200 ? T('ui.js.link_suspect', {status}) : url);
+  return `<a href="${esc(url)}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm py-0 px-2 ${dead ? 'link-dead' : ''}" style="font-size:.75rem" title="${esc(tip)}">${label || (T('ui.js.open_link'))}</a>`;
+}
+function copyPid(pid){ navigator.clipboard?.writeText(pid); }
+
+// ============================================================ 導覽
+let currentKind = '';
+function switchPanel(name, btn){
+  document.querySelectorAll('.top-nav button').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.getElementById('panel-' + name).classList.add('active');
+  if (name === 'list') {
+    const kind = btn ? (btn.dataset.kind ?? '') : currentKind;
+    document.getElementById('f-kind').value = kind;
+    currentKind = kind;
+    document.getElementById('list-title').textContent = btn ? btn.textContent.replace(/\(\d+\)/, '').trim() : T('ui.list.title');
+    ensureTable(); redraw(); table.columns.adjust();
+  }
+  if (name === 'x360') { ensureTable360(); table360.columns.adjust(); }
+  if (name === 'overview') initCharts();
+}
+function gotoList(kind, opts){
+  const btn = [...document.querySelectorAll('.top-nav button[data-panel=list]')].find(b => (b.dataset.kind ?? '') === kind) || document.querySelector('.top-nav button[data-panel=list]');
+  switchPanel('list', btn);
+  if (opts && opts.nobuy) { document.getElementById('f-nobuy').checked = true; redraw(); }
+}
+
+// ============================================================ 商品清單
+let table = null;
+function ensureTable(){
+  if (table) return;
+  // 篩選器選項
+  const mk = document.getElementById('f-market');
+  for (const [m, n] of Object.entries(STATS.by_market).sort((a,b) => b[1]-a[1])) mk.insertAdjacentHTML('beforeend', `<option value="${m}">${flag(m)} ${m} (${n})</option>`);
+  const pl = document.getElementById('f-plat');
+  const plats = {}; for (const r of ITEMS) plats[r.plat || '—'] = (plats[r.plat || '—'] || 0) + 1;
+  for (const [p, n] of Object.entries(plats).sort((a,b) => b[1]-a[1])) pl.insertAdjacentHTML('beforeend', `<option value="${esc(p)}">${esc(p)} (${n})</option>`);
+  const yr = document.getElementById('f-year');
+  for (const y of [...STATS.years].reverse()) if (STATS.by_year[y]) yr.insertAdjacentHTML('beforeend', `<option value="${y}">${y} (${STATS.by_year[y]})</option>`);
+
+  table = $('#tbl').DataTable({
+    data: ITEMS, language: dtLang(), pageLength: 50, lengthMenu: [[25,50,100,250,-1],[25,50,100,250,T('ui.dt.all')]],
+    order: [[4,'desc']], deferRender: true, autoWidth: false,
+    columns: [
+      { data: 't', render: (d,t,r) => {
+          if (t !== 'display') return (d || '') + ' ' + (r.tm || '') + ' ' + r.id + ' ' + (r.pub || '');
+          const showM = document.getElementById('f-mtitle').checked && r.tm;
+          const sub = [r.pub, r.cat].filter(Boolean).join(' ｜ ');
+          return `<div class="tcell">${r.img ? `<img class="thumb" loading="lazy" src="${esc(r.img)}" alt="">` : '<div class="thumb"></div>'}<div>
+            <div class="tt"><a href="#" onclick="showItem('${r.id}');return false;" class="text-decoration-none text-dark">${esc(showM ? r.tm : d)}</a>${r.n > 1 ? ` <span class="badge badge-soft" title="${esc(T('ui.js.multi_grant'))}">×${r.n}</span>` : ''}${r.trial ? ` <span class="badge badge-soft">${T('ui.js.trial')}</span>` : ''}${r.src === 'manual' ? ` <span class="badge badge-soft">${T('ui.js.manual')}</span>` : ''}${r.src === 'orders' ? ` <span class="badge badge-soft" title="${esc(T('ui.js.orders_only_title'))}">${T('ui.js.orders_only')}</span>` : ''}${r.src === 'store' ? ` <span class="badge badge-soft" title="${esc(T('ui.js.store_grant_title'))}">${T('ui.js.store_grant')}</span>` : ''}</div>
+            <div class="ts">${showM && r.t !== r.tm ? esc(r.t) + ' ｜ ' : ''}${esc(sub)} <code class="pid" onclick="copyPid('${r.id}')" title="${esc(T('ui.js.copy_pid'))}">${r.id}</code></div></div></div>`; } },
+      { data: 'kind', render: (d,t) => t === 'display' ? kindBadge(d) : ((LABELS.kind[CUR_LANG] || LABELS.kind.en)[d] || d) },
+      { data: 'plat', render: d => d ? `<small>${esc(d)}</small>` : '<span class="text-muted">—</span>' },
+      { data: 'mk', className:'text-center', render: (d,t,r) => t === 'display' ? `<span class="flag">${flag(d)}</span>${d}${r.pc ? '' : ` <small class="text-muted" title="${esc(T('ui.js.no_purchased_country'))}">?</small>`}` : d },
+      { data: 'date', className:'nowrap', render: (d,t,r) => { if (t !== 'display') return d || ''; if (!d) return '<span class="text-muted">—</span>';
+          const tips = {order:T('ui.js.date_order'), bundle:T('ui.js.date_bundle'), start:T('ui.js.date_start'), collections:T('ui.js.date_collections'), none:T('ui.js.date_none')};
+          const tags = {bundle:T('ui.js.tag_bundle'), start:T('ui.js.tag_start'), collections:T('ui.js.tag_collections')};
+          return `<span title="${esc(tips[r.dsrc] || '')}">${d}</span>${r.dsus ? ` <span title="${esc(T('ui.js.date_warn_title'))}">⚠</span>` : ''}${tags[r.dsrc] ? ` <small class="text-muted">${tags[r.dsrc]}</small>` : ''}`; } },
+      { data: 'paid', className:'text-end', render: (d,t,r) => { if (t !== 'display') return d ?? -1;
+          if (r.pay === 'bundle') return `<span class="badge badge-soft" title="${esc(T('ui.js.via_title', {title: r.via?.t || ''}))}">${T('ui.js.via_prefix', {title: (r.via?.t || '').slice(0, 18) + ((r.via?.t || '').length > 18 ? '…' : '')})}</span>`;
+          if (r.pay === 'unknown') return `<span class="text-muted" title="${esc(r.src === 'store' ? T('ui.js.pay_unknown_store') : T('ui.js.pay_unknown_default'))}">—</span>`;
+          if (r.pay === 'refunded') return `<span class="badge badge-del">${T('ui.js.refunded')}</span>`;
+          if (META.anonymous) return r.pay === 'free' ? `<span class="badge badge-free">${T('ui.js.free')}</span>` : T('ui.js.paid');
+          return r.pay === 'free' ? `<span class="badge badge-free">${T('ui.js.free')}</span>` : `<span class="price">${fmtMoney(d, r.pcur)}</span>`; } },
+      { data: 'price', className:'text-end', render: (d,t,r) => t === 'display' ? priceCell(r) : (d ?? -1) },
+      { data: 'st', render: (d,t,r) => t === 'display' ? stBadge(d) + (r.grants[0]?.end ? `<br><small class="text-muted">${T('ui.js.until', {date: r.grants[0].end})}</small>` : '') : ((LABELS.status[CUR_LANG] || LABELS.status.en)[d] || d) },
+      { data: null, orderable:false, className:'text-center nowrap', render: (d,t,r) => storeLink(r.url, r.urlst) + (r.urlh ? `<br>${storeLink(r.urlh, null, META.lang)}` : '') },
+    ],
+    rowCallback: (row, r) => { row.classList.toggle('row-expired', r.st !== 'Active'); },
+  });
+  $.fn.dataTable.ext.search.push((settings, data, idx, r) => {
+    if (settings.nTable.id !== 'tbl') return true;
+    const kind = document.getElementById('f-kind').value;
+    if (kind && !kind.split(',').includes(r.kind)) return false;
+    const mk = document.getElementById('f-market').value; if (mk && r.mk !== mk) return false;
+    const st = document.getElementById('f-status').value; if (st && r.st !== st) return false;
+    const pl = document.getElementById('f-plat').value; if (pl && (r.plat || '—') !== pl) return false;
+    const pay = document.getElementById('f-pay').value; if (pay && r.pay !== pay) return false;
+    const yr = document.getElementById('f-year').value; if (yr && (r.date || '').slice(0,4) !== yr) return false;
+    if (document.getElementById('f-nobuy').checked && (r.buy || r.unres)) return false;
+    if (document.getElementById('f-unres').checked && !r.unres) return false;
+    return true;
+  });
+}
+function redraw(){ if (table) table.rows().invalidate('data').draw(false); }
+function resetFilters(){
+  for (const id of ['f-kind','f-market','f-status','f-plat','f-pay','f-year']) document.getElementById(id).value = '';
+  for (const id of ['f-nobuy','f-unres','f-mtitle']) document.getElementById(id).checked = false;
+  currentKind = ''; redraw();
+}
+function exportCsv(){
+  const rows = table.rows({search:'applied'}).data().toArray();
+  const head = ['product_id','title','market_title','kind','platform','market','purchase_date','date_source','paid_amount','paid_currency','current_price','msrp','currency','purchasable','status','grants','store_url','publisher','category','release_date'];
+  const q = v => `"${String(v ?? '').replace(/"/g,'""')}"`;
+  const lines = [head.join(',')].concat(rows.map(r => [r.id, r.t, r.tm, r.kind, r.plat, r.mk, r.date, r.dsrc, r.paid, r.pcur, r.price, r.msrp, r.cur, r.buy, r.st, r.n, r.url, r.pub, r.cat, r.rel].map(q).join(',')));
+  const blob = new Blob(['﻿' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'my_xbox_library.csv'; a.click(); URL.revokeObjectURL(a.href);
+}
+
+// ============================================================ 詳情
+function showItem(pid){
+  const r = BY_ID[pid]; if (!r) return;
+  let html = `<div class="detail-hero">${r.img ? `<img src="${esc(r.img)}" alt="">` : ''}<div style="flex:1">
+    <div class="kv">
+      <b>Product ID</b><span><code class="pid">${r.id}</code> ${kindBadge(r.kind)} ${stBadge(r.st)}</span>
+      ${r.tm && r.tm !== r.t ? `<b>${T('ui.detail.market_title')}</b><span>${esc(r.tm)}</span>` : ''}
+      <b>${T('ui.detail.country_store')}</b><span>${flag(r.mk)} ${r.mk}（${r.loc}）${r.pc ? '' : `<small class="text-muted"> — ${esc(T('ui.js.no_purchased_country'))}</small>`}</span>
+      <b>${T('ui.detail.platform')}</b><span>${esc(r.plat || '—')}</span>
+      <b>${T('ui.detail.publisher_dev')}</b><span>${esc([r.pub, r.dev].filter(Boolean).join(' / ') || '—')}</span>
+      <b>${T('ui.detail.category_release')}</b><span>${esc([r.cat, r.rel].filter(Boolean).join(' ｜ ') || '—')}</span>
+      <b>${T('ui.detail.current_price')}</b><span>${priceCell(r)}</span>
+      <b>${T('ui.detail.store_link')}</b><span>${storeLink(r.url, r.urlst, T('ui.detail.store_link_local'))} ${r.urlh ? storeLink(r.urlh, null, META.lang + ' ↗') : ''}</span>
+    </div></div></div>`;
+  if (r.desc) html += `<p style="font-size:.88em;color:#475569;white-space:pre-line">${esc(r.desc)}</p>`;
+  html += `<h6>${T('ui.detail.grants_title')}</h6><table class="mini"><tr><th>${T('ui.detail.th_grant_date')}</th><th>${T('ui.detail.th_sku')}</th><th>${T('ui.detail.th_status')}</th><th>${T('ui.detail.th_expiry')}</th><th>${T('ui.detail.th_source')}</th></tr>` +
+    r.grants.map(g => `<tr><td>${g.at || '—'}</td><td>${esc(g.sku || '')}</td><td>${stBadge(g.st)}</td><td>${g.end || '—'}</td><td>${g.src}</td></tr>`).join('') + '</table>';
+  if (r.via) html += `<p class="mt-2" style="font-size:.88em">${T('ui.detail.via_note', {date: r.via.at, title: esc(r.via.t), pid: r.via.id})}</p>`;
+  if (!META.anonymous) {
+    html += `<h6 class="mt-3">${T('ui.detail.orders_title')}</h6>`;
+    html += r.orders.length ? `<table class="mini"><tr><th>${T('ui.detail.th_order_date')}</th><th>${T('ui.detail.th_market')}</th><th>${T('ui.detail.th_paid')}</th><th>${T('ui.detail.th_device')}</th><th>${T('ui.detail.th_order_title')}</th></tr>` +
+      r.orders.map(o => `<tr><td>${o.at || '—'}</td><td>${flag(o.mk)} ${o.mk || ''}</td><td>${fmtMoney(o.amt, o.cur)}${o.bs === 'Refunded' ? ` <span class="badge badge-del">${T('ui.js.refunded')}</span>` : ''}</td><td>${esc(o.dev || '')}</td><td>${esc(o.t || '')}</td></tr>`).join('') + '</table>'
+      : `<p class="text-muted" style="font-size:.88em">${T('ui.detail.no_orders')}</p>`;
+  }
+  document.getElementById('detailTitle').textContent = r.t;
+  document.getElementById('detailBody').innerHTML = html;
+  new bootstrap.Modal(document.getElementById('detailModal')).show();
+}
+
+// ============================================================ Xbox 360
+let table360 = null;
+function ensureTable360(){
+  if (table360) return;
+  table360 = $('#tbl360').DataTable({
+    data: X360, language: dtLang(), pageLength: 50, lengthMenu: [[25,50,100,-1],[25,50,100,T('ui.dt.all')]], order: [[3,'desc']], autoWidth: false,
+    columns: [
+      { data: 'name', render: (d,t,x) => t !== 'display' ? d + ' ' + (x.bctitle || '') + ' ' + x.tid : `<div class="tcell">${x.img ? `<img class="thumb" loading="lazy" src="${esc(x.img)}" alt="">` : '<div class="thumb"></div>'}<div>
+          <div class="tt"><a href="#" onclick="show360('${x.tid}');return false;" class="text-decoration-none text-dark">${esc(d)}</a></div>
+          <div class="ts">${esc([x.pub, x.rel].filter(Boolean).join(' ｜ '))} <code class="pid">titleId ${x.tid}</code>${x.bcpid ? ` <code class="pid">${x.bcpid}</code>` : ''}</div></div></div>` },
+      { data: 'mtype', render: (d,t) => t === 'display' ? `<span class="badge badge-soft">${esc(mediaLabel(d))}</span>` : mediaLabel(d) },
+      { data: 'devices', render: d => d.map(x => `<span class="badge badge-soft">${x.replace('XboxSeries','Series X|S').replace('XboxOne','One').replace('Xbox360','360')}</span>`).join(' ') },
+      { data: 'last', render: d => d || '—' },
+      { data: null, orderable:false, className:'text-center', render: (d,t,x) => x.url ? storeLink(x.url, null) : `<span class="text-muted" title="${esc(T('ui.js.no_bc'))}">${T('ui.js.no_bc')}</span>` },
+      { data: 'price', className:'text-end', render: (d,t,x) => { if (t !== 'display') return d ?? -1; if (!x.bc) return '—'; if (!x.buy) return `<span class="badge badge-del">${T('ui.js.delisted')}</span>`; return `<span class="price">${x.msrp > d ? `<s>${fmtMoney(x.msrp, x.cur)}</s>` : ''}${fmtMoney(d, x.cur)}</span>`; } },
+      { data: 'inlib', className:'text-center', render: (d,t,x) => t !== 'display' ? ownLabel(x) : ownBadge(x) },
+    ],
+  });
+}
+function ownName(o){ return T('ui.own.' + o) || o; }
+function ownLabel(x){ return x.inlib ? T('ui.own.owned_prefix') + x.own.map(ownName).join('+') : (x.gp ? T('ui.own.gamepass') : (x.web === 0 ? T('ui.own.not_owned') : '')); }
+function ownBadge(x){
+  if (x.inlib) return `<span class="badge bg-success" title="${esc(x.own.map(ownName).join(' + '))}">${T('ui.own.owned')}</span><br><small class="text-muted">${x.own.map(ownName).join(' + ')}</small>`;
+  if (x.gp) return `<span class="badge badge-soft" title="${esc(T('ui.own.gamepass_title'))}">${T('ui.own.gamepass')}</span>`;
+  if (x.web === 0) return `<span class="badge badge-soft" title="${esc(T('ui.own.not_owned_title'))}">${T('ui.own.not_owned')}</span>`;
+  if (!x.bc) return `<span class="text-muted" title="${esc(T('ui.own.cant_check_title'))}">${T('ui.own.cant_check')}</span>`;
+  return `<span class="text-muted" title="${esc(T('ui.own.unknown_dash_title'))}">—</span>`;
+}
+function show360(tid){
+  const x = X360.find(t => t.tid === tid); if (!x) return;
+  let html = `<div class="detail-hero">${x.img ? `<img src="${esc(x.img)}" alt="">` : ''}<div style="flex:1"><div class="kv">
+    <b>Title ID</b><span><code class="pid">${x.tid}</code> <span class="badge badge-soft">${esc(mediaLabel(x.mtype))}</span></span>
+    <b>${T('ui.detail.device_compat')}</b><span>${x.devices.join(' / ')}</span>
+    <b>${T('ui.detail.last_played')}</b><span>${x.last || '—'}</span>
+    <b>${T('ui.detail.publisher_dev')}</b><span>${esc([x.pub, x.dev].filter(Boolean).join(' / ') || '—')}</span>
+    <b>${T('ui.detail.release_date')}</b><span>${x.rel || '—'}</span>
+    <b>${T('ui.detail.modern_store')}</b><span>${x.bcpid ? `<code class="pid">${x.bcpid}</code> ${x.bctitle ? esc(x.bctitle) : ''} ${storeLink(x.url, null)} ${ownBadge(x)}` : T('ui.detail.no_bc_version')}</span>
+  </div></div></div>`;
+  if (x.desc) html += `<p style="font-size:.88em;color:#475569;white-space:pre-line">${esc(x.desc)}</p>`;
+  document.getElementById('detailTitle').textContent = x.name;
+  document.getElementById('detailBody').innerHTML = html;
+  new bootstrap.Modal(document.getElementById('detailModal')).show();
+}
+
+// ============================================================ 圖表
+let chartsDone = false;
+const KIND_COLORS = {game:'#107C10', dlc:'#0284c7', app:'#6b21a8', subscription:'#f59e0b', consumable:'#64748b', unknown:'#94a3b8'};
+const PALETTE = ['#107C10','#0078d4','#6b21a8','#f59e0b','#0d9488','#D13438','#64748b','#ec4899','#84cc16'];
+function initCharts(){
+  if (chartsDone || typeof Chart === 'undefined') return; chartsDone = true;
+  const kindLabels = LABELS.kind[CUR_LANG] || LABELS.kind.en;
+  const years = STATS.years.filter(y => y !== 'unknown');
+  const kinds = Object.keys(STATS.by_kind).sort((a,b) => STATS.by_kind[b] - STATS.by_kind[a]);
+  new Chart(document.getElementById('chart-year'), { type:'bar',
+    data: { labels: years, datasets: kinds.map(k => ({ label: kindLabels[k] || k, backgroundColor: KIND_COLORS[k] || '#999', data: years.map(y => (STATS.by_year_kind[y] || {})[k] || 0) })) },
+    options: { responsive:true, maintainAspectRatio:false, scales:{ x:{stacked:true}, y:{stacked:true, beginAtZero:true} }, plugins:{ legend:{position:'bottom'} } } });
+  const spendEl = document.getElementById('chart-spend');
+  if (spendEl && STATS.spend) {
+    const curs = Object.keys(STATS.spend_total);
+    new Chart(spendEl, { type:'bar',
+      data: { labels: years, datasets: curs.map((c, i) => ({ label: c, backgroundColor: PALETTE[i % PALETTE.length], data: years.map(y => Math.round((STATS.spend[y] || {})[c] || 0)) })) },
+      options: { responsive:true, maintainAspectRatio:false, scales:{ y:{ beginAtZero:true } }, plugins:{ legend:{position:'bottom'}, tooltip:{ callbacks:{ label: ctx => `${ctx.dataset.label} ${ctx.parsed.y.toLocaleString()}` } } } } });
+  }
+  new Chart(document.getElementById('chart-kind'), { type:'doughnut',
+    data: { labels: kinds.map(k => kindLabels[k] || k), datasets: [{ data: kinds.map(k => STATS.by_kind[k]), backgroundColor: kinds.map(k => KIND_COLORS[k] || '#999') }] },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{position:'right'} } } });
+  const mks = Object.keys(STATS.by_market).sort((a,b) => STATS.by_market[b] - STATS.by_market[a]);
+  new Chart(document.getElementById('chart-market'), { type:'doughnut',
+    data: { labels: mks.map(m => `${flag(m)} ${m}`), datasets: [{ data: mks.map(m => STATS.by_market[m]), backgroundColor: mks.map((m, i) => PALETTE[i % PALETTE.length]) }] },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{position:'right'} } } });
+}
+
+// ============================================================ 啟動
+document.addEventListener('DOMContentLoaded', () => { applyI18n(); initCharts(); ensureTable(); });
+</script>
+</body>
+</html>
