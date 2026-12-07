@@ -12,7 +12,7 @@
   "cli.help.force_scrape": "無視 7 天快取，全部重查",
   "cli.help.verify_urls": "反查後逐一驗證商店網址 (約 1 秒/筆)",
   "cli.help.anonymous": "報表去除 gamertag / 金額，日期只到月 (分享用)",
-  "cli.help.lang": "商品標題主語系 (預設 zh-TW)",
+  "cli.help.lang": "商品標題主語系 (預設 en-US)",
   "cli.help.market": "覆寫帳號預設市場 (例如 TW / JP / US)",
   "cli.help.ui_lang": "CLI / 報表介面語言 (預設 en；env XLIB_UI_LANG)",
   "cli.help.no_interactive": "沒有 token 快取時不印 Device Code，直接失敗 (排程用)",

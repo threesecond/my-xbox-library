@@ -12,7 +12,7 @@
   "cli.help.force_scrape": "7日間キャッシュを無視して全件再取得",
   "cli.help.verify_urls": "照会後にストア URL を1件ずつ検証 (約1秒/件)",
   "cli.help.anonymous": "レポートから gamertag / 金額を除去、日付は月まで（共有用）",
-  "cli.help.lang": "商品タイトルの表示言語（デフォルト zh-TW）",
+  "cli.help.lang": "商品タイトルの表示言語（デフォルト en-US）",
   "cli.help.market": "アカウントのデフォルト市場を上書き（例：TW / JP / US）",
   "cli.help.ui_lang": "CLI / レポートの表示言語（デフォルト en；環境変数 XLIB_UI_LANG）",
   "cli.help.no_interactive": "token キャッシュがない場合、Device Code を表示せず即失敗（スケジュール実行用）",

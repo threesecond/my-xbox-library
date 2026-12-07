@@ -71,7 +71,7 @@ python xlib.py --all       # 同期 + ストア情報照会 + report.html を生
 | `python xlib.py --scrape [--force-scrape] [--verify-urls]` | ストア情報照会のみ。`--force-scrape` はキャッシュを無視、`--verify-urls` は各ストア URL を検証（約1秒/件） |
 | `python xlib.py --report [--anonymous] [--output f.html]` | レポート生成のみ。`--anonymous` は gamertag／金額を除去し、日付を月までにします |
 | `python xlib.py --all --market JP` | アカウントのデフォルト市場を上書き（デフォルトは `purchasedCountry` の最頻値） |
-| `python xlib.py --scrape --force-scrape --lang en-US` | タイトルの表示言語（商品データ自体がどの言語で表示されるか）を切り替え |
+| `python xlib.py --scrape --force-scrape --lang en-US` | タイトルの表示言語（商品データ自体がどの言語で表示されるか）を切り替え（デフォルト `en-US`） |
 | `python xlib.py --all --ui-lang ja` | CLI／レポートの表示言語を切り替え：`en`（デフォルト）／`zh-TW`／`zh-CN`／`ja`。環境変数 `XLIB_UI_LANG` でも指定可 |
 | `python xlib.py --import-manual my.csv` | 手動で商品を追加（列：`product_id, title, kind, market, acquired_at, note`。`source=manual` で同期しても消えません） |
 | `python xlib.py --logout` | ローカルの token キャッシュを削除 |

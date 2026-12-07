@@ -12,7 +12,7 @@
   "cli.help.force_scrape": "无视 7 天缓存，全部重查",
   "cli.help.verify_urls": "反查后逐一验证商店网址 (约 1 秒/条)",
   "cli.help.anonymous": "报表去除 gamertag / 金额，日期只到月 (分享用)",
-  "cli.help.lang": "商品标题主语言 (默认 zh-TW)",
+  "cli.help.lang": "商品标题主语言 (默认 en-US)",
   "cli.help.market": "覆盖账号默认市场 (例如 TW / JP / US)",
   "cli.help.ui_lang": "CLI / 报表界面语言 (默认 en；环境变量 XLIB_UI_LANG)",
   "cli.help.no_interactive": "没有 token 缓存时不打印 Device Code，直接失败 (排程用)",

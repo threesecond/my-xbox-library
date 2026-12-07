@@ -71,7 +71,7 @@ After this, everyday use only needs `python xlib.py --all` (see the command tabl
 | `python xlib.py --scrape [--force-scrape] [--verify-urls]` | Catalog lookup only; `--force-scrape` ignores the cache; `--verify-urls` verifies each store URL (~1s/item) |
 | `python xlib.py --report [--anonymous] [--output f.html]` | Generate the report only; `--anonymous` strips gamertag/amounts, dates to month only |
 | `python xlib.py --all --market JP` | Override the account's default market (default: mode of `purchasedCountry`) |
-| `python xlib.py --scrape --force-scrape --lang en-US` | Change the title locale (which language product data is shown in) |
+| `python xlib.py --scrape --force-scrape --lang en-US` | Change the title locale (which language product data is shown in; default `en-US`) |
 | `python xlib.py --all --ui-lang ja` | Change the CLI/report interface language: `en` (default) / `zh-TW` / `zh-CN` / `ja`; also via env var `XLIB_UI_LANG` |
 | `python xlib.py --import-manual my.csv` | Manually add items (columns `product_id, title, kind, market, acquired_at, note`; `source=manual`, not cleared by sync) |
 | `python xlib.py --logout` | Delete the local token cache |

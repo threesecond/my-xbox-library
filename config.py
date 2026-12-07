@@ -17,7 +17,7 @@ for _d in (DATA_DIR, RAW_DIR, CACHE_DIR):
     _d.mkdir(parents=True, exist_ok=True)
 
 # 主語系: 標題優先顯示的語言 (--lang 可覆寫；跟下面的 UI 語言無關)
-DEFAULT_LANG = "zh-TW"
+DEFAULT_LANG = "en-US"
 # 帳號預設市場找不到時的最後備援
 FALLBACK_MARKET = "US"
 
@@ -56,8 +56,16 @@ EMERALD_ACTIONS_URL = "https://emerald.xboxservices.com/xboxcomfd/productActions
 HTTP_HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
     "Accept": "*/*",
-    "Accept-Language": "zh-TW,zh;q=0.9,en-US;q=0.8,en;q=0.7",
+    "Accept-Language": "en-US,en;q=0.9",
 }
+
+
+def accept_language(lang: str) -> str:
+    """--lang -> Accept-Language header value, falling back to English"""
+    lang = lang or DEFAULT_LANG
+    if lang.lower().startswith("en"):
+        return f"{lang},en;q=0.9"
+    return f"{lang},{lang.split('-')[0]};q=0.9,en-US;q=0.8,en;q=0.7"
 
 CATALOG_BATCH_SIZE = 20
 CATALOG_CACHE_TTL_DAYS = 7

@@ -16,7 +16,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 from config import (CACHE_DIR, CATALOG_BATCH_SIZE, CATALOG_CACHE_TTL_DAYS, CATALOG_URL, DEFAULT_LANG,
-                    FALLBACK_MARKET, HTTP_HEADERS, locale_for_market)
+                    FALLBACK_MARKET, HTTP_HEADERS, accept_language, locale_for_market)
 from database import Database
 from i18n import t
 
@@ -236,6 +236,7 @@ class CatalogScraper:
         self.lang = lang
         self.force = force
         self.session = build_session()
+        self.session.headers["Accept-Language"] = accept_language(lang)
         self.db = Database()
 
     # ------------------------------------------------------ 快取
