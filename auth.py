@@ -15,7 +15,7 @@ from typing import Any, Dict, Optional, Tuple
 
 import requests
 
-from config import DATA_DIR, TOKEN_FILE
+from config import DATA_DIR, DEFAULT_LANG, TOKEN_FILE, accept_language
 from i18n import t
 
 logger = logging.getLogger("auth")
@@ -197,13 +197,14 @@ class XboxAuth:
         return r.json()
 
     @staticmethod
-    def auth_header(uhs: str, xsts_token: str, contract_version: str = "2") -> Dict[str, str]:
+    def auth_header(uhs: str, xsts_token: str, contract_version: str = "2",
+                    lang: str = DEFAULT_LANG) -> Dict[str, str]:
         return {
             "Authorization": f"XBL3.0 x={uhs};{xsts_token}",
             "x-xbl-contract-version": contract_version,
             "MS-CV": f"{uuid.uuid4().hex.upper()}.0",
             "Accept": "application/json",
-            "Accept-Language": "zh-TW",
+            "Accept-Language": accept_language(lang),
         }
 
     # ------------------------------------------------------ 主流程

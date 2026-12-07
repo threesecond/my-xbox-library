@@ -71,7 +71,7 @@ python xlib.py --all       # 同步 + 反查商店 + 产出 report.html
 | `python xlib.py --scrape [--force-scrape] [--verify-urls]` | 只反查商店信息；`--force-scrape` 无视缓存；`--verify-urls` 逐一验证商店网址（约 1 秒/条） |
 | `python xlib.py --report [--anonymous] [--output f.html]` | 只产出报表；`--anonymous` 去除 gamertag / 金额、日期只到月 |
 | `python xlib.py --all --market JP` | 覆盖账号默认市场（默认取 `purchasedCountry` 众数） |
-| `python xlib.py --scrape --force-scrape --lang en-US` | 切换标题主语言（商品数据本身显示哪种语言） |
+| `python xlib.py --scrape --force-scrape --lang en-US` | 切换标题主语言（商品数据本身显示哪种语言；默认 `en-US`） |
 | `python xlib.py --all --ui-lang ja` | 切换 CLI / 报表的界面语言：`en`（默认）/ `zh-TW` / `zh-CN` / `ja`；也可用环境变量 `XLIB_UI_LANG` |
 | `python xlib.py --import-manual my.csv` | 手动补登（字段 `product_id, title, kind, market, acquired_at, note`；`source=manual`，同步不会清掉） |
 | `python xlib.py --logout` | 删除本机 token 缓存 |

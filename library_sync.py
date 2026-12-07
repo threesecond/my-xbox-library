@@ -15,8 +15,8 @@ from typing import Any, Dict, List, Optional, Tuple
 import requests
 
 from auth import XboxAuth, XboxAuthError
-from config import (COLLECTIONS_URL, DATE_SUSPECT_DAYS, EMERALD_ACTIONS_URL, FALLBACK_MARKET, ORDERS_URL,
-                    RAW_DIR, TITLEHUB_URL)
+from config import (DEFAULT_LANG, COLLECTIONS_URL, DATE_SUSPECT_DAYS, EMERALD_ACTIONS_URL, FALLBACK_MARKET, ORDERS_URL,
+                    RAW_DIR, TITLEHUB_URL, locale_for_market)
 from database import Database
 from i18n import t
 
@@ -245,13 +245,15 @@ def store_owned_items(owned_pids: List[str], known_pids: set, titles_360: List[D
 
 # ============================================================ 同步器
 class LibrarySync:
-    def __init__(self, market_override: Optional[str] = None, allow_interactive: bool = True):
+    def __init__(self, market_override: Optional[str] = None, allow_interactive: bool = True,
+                 lang: str = DEFAULT_LANG):
         self.session = requests.Session()
         self.session.headers.update({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
         self.auth = XboxAuth(self.session)
         self.db = Database()
         self.market_override = market_override
         self.allow_interactive = allow_interactive
+        self.lang = lang
         self._stamp = datetime.now().strftime("%Y-%m-%d")
 
     def _dump_raw(self, name: str, data: Any):
@@ -261,8 +263,13 @@ class LibrarySync:
         logger.info(t("sync.raw_saved", path=path.relative_to(RAW_DIR.parent.parent), size=f"{path.stat().st_size:,}"))
 
     # ------------------------------------------------------ [A] Collections
-    def fetch_collections(self, ctx: Dict[str, Any], market: str = "TW") -> List[Dict[str, Any]]:
-        headers = self.auth.auth_header(ctx["uhs"], ctx["xsts_store"])
+    def request_market(self) -> str:
+        """Market for requests made before the account market is known: --market, else FALLBACK_MARKET"""
+        return (self.market_override or FALLBACK_MARKET).upper()
+
+    def fetch_collections(self, ctx: Dict[str, Any], market: Optional[str] = None) -> List[Dict[str, Any]]:
+        market = market or self.request_market()
+        headers = self.auth.auth_header(ctx["uhs"], ctx["xsts_store"], lang=self.lang)
         headers["Content-Type"] = "application/json"
         body: Dict[str, Any] = {
             "maxPageSize": 100,
@@ -293,7 +300,7 @@ class LibrarySync:
     # ------------------------------------------------------ [B] Orders
     def fetch_orders(self, ctx: Dict[str, Any]) -> List[Dict[str, Any]]:
         """注意: 不能帶 market / language 參數 (會 400)；用 @nextLink 分頁"""
-        headers = self.auth.auth_header(ctx["uhs"], ctx["xsts_store"])
+        headers = self.auth.auth_header(ctx["uhs"], ctx["xsts_store"], lang=self.lang)
         orders: List[Dict[str, Any]] = []
         url: Optional[str] = ORDERS_URL
         page = 0
@@ -312,7 +319,7 @@ class LibrarySync:
 
     # ------------------------------------------------------ [C] TitleHub
     def fetch_titlehub(self, ctx: Dict[str, Any]) -> List[Dict[str, Any]]:
-        headers = self.auth.auth_header(ctx["uhs"], ctx["xsts_live"])
+        headers = self.auth.auth_header(ctx["uhs"], ctx["xsts_live"], lang=self.lang)
         r = self.session.get(TITLEHUB_URL.format(xuid=ctx["xuid"]), params={"maxItems": 5000},
                              headers=headers, timeout=60)
         if r.status_code != 200:
@@ -322,9 +329,10 @@ class LibrarySync:
         return titles
 
     # ------------------------------------------------------ [D] Emerald 商店授權
-    def fetch_product_actions(self, ctx: Dict[str, Any], pid: str, locale: str = "zh-TW") -> Dict[str, Any]:
+    def fetch_product_actions(self, ctx: Dict[str, Any], pid: str, locale: Optional[str] = None) -> Dict[str, Any]:
         """xbox.com 商店頁的擁有判定；一次只能查一個 PID (批次 / POST 都 404)。要用 xsts_store。"""
-        headers = self.auth.auth_header(ctx["uhs"], ctx["xsts_store"])
+        locale = locale or locale_for_market(self.request_market())
+        headers = self.auth.auth_header(ctx["uhs"], ctx["xsts_store"], lang=self.lang)
         headers["x-ms-api-version"] = "1.0"
         r = self.session.get(EMERALD_ACTIONS_URL.format(pid=pid), params={"locale": locale}, headers=headers, timeout=20)
         if r.status_code == 404:
@@ -333,11 +341,12 @@ class LibrarySync:
             raise XboxAuthError(t("sync.product_actions_failed", pid=pid, status=r.status_code, body=r.text[:200]))
         return r.json()
 
-    def verify_ownership(self, ctx: Dict[str, Any], pids: List[str]) -> List[Dict[str, Any]]:
+    def verify_ownership(self, ctx: Dict[str, Any], pids: List[str],
+                         locale: Optional[str] = None) -> List[Dict[str, Any]]:
         rows = []
         for i, pid in enumerate(pids, 1):
             try:
-                payload = self.fetch_product_actions(ctx, pid)
+                payload = self.fetch_product_actions(ctx, pid, locale)
             except (XboxAuthError, requests.RequestException) as e:
                 logger.warning(t("sync.ownership_error", pid=pid, error=e))
                 continue
@@ -362,7 +371,7 @@ class LibrarySync:
         for it in items:
             if it["source"] in ("orders", "manual") and it["product_id"] not in candidates:
                 candidates.append(it["product_id"])
-        rows = self.verify_ownership(ctx, candidates) if candidates else []
+        rows = self.verify_ownership(ctx, candidates, locale_for_market(default_market)) if candidates else []
         self._dump_raw("ownership", rows)
         self.db.replace_web_ownership(rows)
         owned = [r["product_id"] for r in rows if r["owned"] == 1]

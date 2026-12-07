@@ -70,12 +70,12 @@ def main():
 
     if args.probe:
         from library_sync import LibrarySync
-        ok = LibrarySync(market_override=args.market, allow_interactive=not args.no_interactive).probe()
+        ok = LibrarySync(market_override=args.market, allow_interactive=not args.no_interactive, lang=lang).probe()
         sys.exit(0 if ok else 1)
 
     if args.import_manual:
         from library_sync import LibrarySync
-        LibrarySync(market_override=args.market, allow_interactive=False).import_manual(args.import_manual, args.market)
+        LibrarySync(market_override=args.market, allow_interactive=False, lang=lang).import_manual(args.import_manual, args.market)
         if not args.skip_report:
             _report(lang, args.anonymous, args.output)
         return
@@ -87,7 +87,7 @@ def main():
     if do_sync:
         from library_sync import LibrarySync
         logger.info(t("cli.step_sync"))
-        LibrarySync(market_override=args.market, allow_interactive=not args.no_interactive).sync()
+        LibrarySync(market_override=args.market, allow_interactive=not args.no_interactive, lang=lang).sync()
     if do_scrape:
         from catalog import CatalogScraper
         logger.info(t("cli.step_scrape"))

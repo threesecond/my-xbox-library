@@ -12,7 +12,7 @@
   "cli.help.force_scrape": "Ignore the 7-day cache, re-fetch everything",
   "cli.help.verify_urls": "Verify store URLs one by one after lookup (~1s each)",
   "cli.help.anonymous": "Strip gamertag/amounts from the report, dates to month only (for sharing)",
-  "cli.help.lang": "Title locale for product data (default zh-TW)",
+  "cli.help.lang": "Title locale for product data (default en-US)",
   "cli.help.market": "Override the account's default market (e.g. TW / JP / US)",
   "cli.help.ui_lang": "CLI/report interface language (default en; env XLIB_UI_LANG)",
   "cli.help.no_interactive": "Fail immediately instead of printing a Device Code when there's no token cache (for scheduled runs)",

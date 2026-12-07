@@ -270,3 +270,27 @@ def test_i18n_t_formats_placeholders_and_falls_back():
     set_ui_lang("xx-not-a-lang")   # 不支援的語言 -> 退回 en
     assert t("auth.no_gamertag") == "(no gamertag)"
     set_ui_lang("en")
+
+
+# ------------------------------------------------------------ locale plumbing
+def test_accept_language_follows_lang():
+    from config import accept_language
+    assert accept_language("en-US") == "en-US,en;q=0.9"
+    assert accept_language("zh-TW") == "zh-TW,zh;q=0.9,en-US;q=0.8,en;q=0.7"
+    assert accept_language("") .startswith("en-US")
+
+
+def test_auth_header_uses_lang():
+    from auth import XboxAuth
+    assert XboxAuth.auth_header("u", "x")["Accept-Language"].startswith("en-US")
+    assert XboxAuth.auth_header("u", "x", lang="ja-JP")["Accept-Language"].startswith("ja-JP")
+
+
+def test_request_market_defaults_to_fallback():
+    from config import FALLBACK_MARKET
+    from library_sync import LibrarySync
+    s = LibrarySync.__new__(LibrarySync)  # skip __init__ (no DB / network)
+    s.market_override = None
+    assert s.request_market() == FALLBACK_MARKET
+    s.market_override = "tw"
+    assert s.request_market() == "TW"
